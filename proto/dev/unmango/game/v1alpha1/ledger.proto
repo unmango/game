@@ -1,0 +1,51 @@
+syntax = "proto3";
+
+package dev.unmango.game.v1alpha1;
+
+import "dev/unmango/game/v1alpha1/number.proto";
+import "google/protobuf/timestamp.proto";
+
+// LedgerService records progress as an append-only list of events.
+// State is the fold of the ledger, so no call can reduce an earned value.
+service LedgerService {
+  // Append records an event. The event is durable once the call returns.
+  rpc Append(AppendRequest) returns (AppendResponse);
+  // Fold returns the sum of every delta recorded at a path.
+  rpc Fold(FoldRequest) returns (FoldResponse);
+  // Stream replays the recorded events in the order they were appended, then
+  // ends.
+  rpc Stream(StreamRequest) returns (stream StreamResponse);
+}
+
+// Event is one increase of the value at a path.
+message Event {
+  string path = 1;
+  // When the progress happened, as the game reports it.
+  google.protobuf.Timestamp timestamp = 2;
+  // The amount earned. It must be greater than zero.
+  Number delta = 3;
+}
+
+message AppendRequest {
+  Event event = 1;
+}
+
+message AppendResponse {}
+
+message FoldRequest {
+  string path = 1;
+}
+
+message FoldResponse {
+  // Zero for a path with no events.
+  Number value = 1;
+}
+
+message StreamRequest {
+  // Limits the replay to events at this path. Empty replays every event.
+  string path = 1;
+}
+
+message StreamResponse {
+  Event event = 1;
+}
