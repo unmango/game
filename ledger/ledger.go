@@ -111,6 +111,7 @@ func (l *Ledger) Append(e Event) error {
 		// Bytes left past size would corrupt the line a later append writes.
 		if terr := l.file.Truncate(l.size); terr != nil {
 			l.broken = fmt.Errorf("ledger: needs a restart: %w", errors.Join(err, terr))
+			return l.broken
 		}
 		return err
 	}
