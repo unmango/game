@@ -26,6 +26,7 @@ Go's JSON encoding round-trips a `float64` exactly, so the stored delta is the a
 
 `Append` writes the line and calls `fsync` before it returns.
 A failed write is truncated away and reported, so the file only ever grows by whole lines.
+If the truncation also fails, the ledger refuses further appends until the server restarts.
 A crash mid-write can leave a last line with no newline.
 `Open` drops that line, because its `Append` never returned.
 A complete line that fails to parse is damage, and the server refuses to start on it.
@@ -54,3 +55,6 @@ The open points of the interface are settled as follows.
 - Start-up time and file size grow with the number of events, and memory grows with the number of distinct paths. Compaction into a snapshot of totals is a later decision, and it would give up per-event history.
 - `Stream` does not follow new events. A client that wants live updates calls it again, and a follow mode can be added to the request later.
 - Folding a subtree of paths is left to the game, which knows its paths.
+- Nothing stops two servers from opening one data directory, and running two is unsupported. A lock file is the fix if it happens in practice.
+- The ledger trusts its caller, as the calculator does. Any client that reaches the listener can append and read events, so access control is a decision for the server as a whole.
+- Deltas near the limits of the `int64` exponent inherit the overflow behavior of `num`.

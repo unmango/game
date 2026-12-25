@@ -49,11 +49,14 @@ func (s Ledger) Fold(_ context.Context, req *connect.Request[gamev1alpha1.FoldRe
 }
 
 // Stream implements LedgerService.
-func (s Ledger) Stream(_ context.Context, req *connect.Request[gamev1alpha1.StreamRequest], stream *connect.ServerStream[gamev1alpha1.StreamResponse]) error {
+func (s Ledger) Stream(ctx context.Context, req *connect.Request[gamev1alpha1.StreamRequest], stream *connect.ServerStream[gamev1alpha1.StreamResponse]) error {
 	path := req.Msg.GetPath()
 	for e, err := range s.Log.Events() {
 		if err != nil {
 			return connect.NewError(connect.CodeInternal, err)
+		}
+		if err := ctx.Err(); err != nil {
+			return err
 		}
 		if path != "" && path != e.Path {
 			continue

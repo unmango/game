@@ -14,6 +14,7 @@ import (
 	"path/filepath"
 	"sync"
 	"time"
+	"unicode/utf8"
 
 	"github.com/unmango/game/num"
 )
@@ -46,6 +47,8 @@ type Ledger struct {
 	file   *os.File
 	size   int64
 	totals map[string]num.Number
+	// broken is set when a failed append could not be removed from the file.
+	broken error
 }
 
 // Open opens the ledger in dir, creating both if needed, and folds the events
@@ -68,9 +71,10 @@ func Open(dir string) (*Ledger, error) {
 	if err == nil {
 		err = f.Truncate(l.size)
 	}
-	// A new file survives a crash only once its directory entry is synced.
+	// A new file or directory survives a crash only once its entry in the
+	// directory above is synced.
 	if err == nil {
-		err = syncDir(dir)
+		err = errors.Join(syncDir(dir), syncDir(filepath.Dir(dir)))
 	}
 	if err != nil {
 		return nil, errors.Join(err, f.Close())
@@ -82,8 +86,8 @@ func Open(dir string) (*Ledger, error) {
 func (l *Ledger) Append(e Event) error {
 	d := num.New(e.Delta.Mantissa, e.Delta.Exponent)
 	switch {
-	case e.Path == "":
-		return fmt.Errorf("%w: empty path", ErrInvalid)
+	case e.Path == "" || !utf8.ValidString(e.Path):
+		return fmt.Errorf("%w: path must be non-empty UTF-8", ErrInvalid)
 	case e.Time.IsZero():
 		return fmt.Errorf("%w: no time", ErrInvalid)
 	case !(d.Mantissa > 0) || math.IsInf(d.Mantissa, 0):
@@ -97,11 +101,17 @@ func (l *Ledger) Append(e Event) error {
 
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	if l.broken != nil {
+		return l.broken
+	}
 	if _, err = l.file.WriteAt(line, l.size); err == nil {
 		err = l.file.Sync()
 	}
 	if err != nil {
-		_ = l.file.Truncate(l.size)
+		// Bytes left past size would corrupt the line a later append writes.
+		if terr := l.file.Truncate(l.size); terr != nil {
+			l.broken = fmt.Errorf("ledger: needs a restart: %w", errors.Join(err, terr))
+		}
 		return err
 	}
 	l.size += int64(len(line))

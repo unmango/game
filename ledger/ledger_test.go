@@ -106,6 +106,7 @@ var _ = Describe("Ledger", func() {
 			Expect(events(l)).To(BeEmpty())
 		},
 		Entry("with no path", ledger.Event{Time: now, Delta: num.One()}),
+		Entry("with a path that is not UTF-8", ledger.Event{Path: "a\xff", Time: now, Delta: num.One()}),
 		Entry("with no time", ledger.Event{Path: "a", Delta: num.One()}),
 		Entry("with a zero delta", ledger.Event{Path: "a", Time: now}),
 		Entry("with a negative delta", ledger.Event{Path: "a", Time: now, Delta: num.FromInt(-1)}),
