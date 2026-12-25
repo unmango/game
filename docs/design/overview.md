@@ -14,7 +14,7 @@ The framework does three things.
    The server offers a small algebra of curves and derived seeds, and games compose them.
 3. **Progression.** An append-only ledger records what the player has done, per path.
    This is the mechanism behind the rule that progress is never lost.
-   The ledger is designed here and implemented after the calculator.
+   It is a JSON Lines file in the data directory (see ADR 0008).
 
 The framework does not know what a stat, an upgrade, or a city is.
 It does not decide what balanced means.
@@ -67,6 +67,7 @@ The ledger is a list of events, each with a path, a timestamp, and a delta.
 State is the fold of the ledger.
 Because deltas are only ever added, no action can reduce what the player has earned, which is the framework's one hard rule.
 Games decide what a delta means at each path.
+`Append` returns once the event is on disk, `Fold` sums the deltas at one path, and `Stream` replays the events in the order they were appended.
 
 ### Federation
 
@@ -78,7 +79,7 @@ See `federation.md` for the inputs and the open questions.
 
 `CalculatorService`: `Derive`, `Evaluate`, `Cumulative`, `Invert`, `Advance`.
 `IdentityService`: `GetIdentity`.
-`LedgerService` (planned): `Append`, `Fold`, `Stream`.
+`LedgerService`: `Append`, `Fold`, `Stream`.
 `ExchangeService` (planned): `Rate`, `Offer`, `Settle`.
 
 All services are ConnectRPC over HTTP (see ADR 0005).

@@ -41,6 +41,7 @@ num/                               mantissa and exponent number type
 seed/                              path addressed seed derivation
 curve/                             curve evaluation, cumulative cost, inversion, time advance
 identity/                          root seed, creation time, and keypair persistence
+ledger/                            append-only event file and its fold
 convert/                           wire to Go translation for Number and Curve, shared by clients
 server/                            ConnectRPC handlers over the pure packages
 gen/                               buf generated Go code, regenerated with make generate
@@ -52,11 +53,12 @@ nix/                               package derivation and gomod2nix lock
 ```
 
 The `num`, `seed`, and `curve` packages are pure: no I/O, no clock, no global state.
-`identity` and `cmd/game` are the only places that touch the filesystem or the network.
+`identity`, `ledger`, and `cmd/game` are the only places that touch the filesystem or the network.
 The proto module is the public contract, and consumers import the generated code from the Buf Schema Registry rather than from this module.
 
 Every numeric result is a deterministic function of the root seed and the request.
-Do not add server-side state beyond identity without an ADR; the ledger is the one planned exception and has its own record.
+Do not add server-side state beyond identity and the ledger without an ADR.
+The line format of `ledger.jsonl` (ADR 0008) is a contract with every player's data directory; a change to it is a breaking change.
 
 Tests use Ginkgo and Gomega.
 Golden values for seed derivation are part of the contract; a change to them is a breaking change for every game built on the framework.

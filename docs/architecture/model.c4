@@ -28,7 +28,6 @@ model {
         description 'GetIdentity: public key and creation time'
       }
       ledger = component 'LedgerService' {
-        #planned
         description 'Append, Fold, Stream (ADR 0006)'
         link https://github.com/unmango/game/blob/main/docs/decisions/0006-time-and-ledger.md 'ADR 0006'
       }
@@ -42,6 +41,11 @@ model {
     identityFile = store 'identity.json' {
       description 'Root seed, creation time, ed25519 keypair'
       link https://github.com/unmango/game/blob/main/docs/decisions/0001-calculator-with-identity.md 'ADR 0001'
+    }
+
+    ledgerFile = store 'ledger.jsonl' {
+      description 'Append-only progress events, one JSON object per line'
+      link https://github.com/unmango/game/blob/main/docs/decisions/0008-ledger-storage.md 'ADR 0008'
     }
 
     num = library 'num' {
@@ -64,6 +68,11 @@ model {
       link https://github.com/unmango/game/tree/main/identity 'source'
       link https://github.com/unmango/game/blob/main/docs/decisions/0001-calculator-with-identity.md 'ADR 0001'
     }
+    ledgerLib = library 'ledger' {
+      description 'Appends events durably and folds them per path'
+      link https://github.com/unmango/game/tree/main/ledger 'source'
+      link https://github.com/unmango/game/blob/main/docs/decisions/0008-ledger-storage.md 'ADR 0008'
+    }
     convert = library 'convert' {
       description 'Wire to Go translation, shared by clients'
       link https://github.com/unmango/game/tree/main/convert 'source'
@@ -79,6 +88,10 @@ model {
     server.calculator -> convert 'decodes requests'
     server.identityService -> identity 'reads'
     identity -> identityFile 'persists'
+    server.ledger -> ledgerLib 'appends and folds'
+    server.ledger -> convert 'decodes requests'
+    ledgerLib -> ledgerFile 'persists'
+    ledgerLib -> num 'folds in'
     curve -> num 'computes in'
     convert -> num
     convert -> curve
